@@ -1,5 +1,7 @@
 """Post each expense into a journal and net the balances."""
 
+from app.currency_utils import parse_paise
+
 
 class _Journal:
     def __init__(self) -> None:
@@ -22,11 +24,6 @@ class _Journal:
         return {name: paise for name, paise in totals.items() if paise}
 
 
-def _paise(amount: object) -> int:
-    whole, frac = str(amount).split(".")
-    return int(whole) * 100 + int(frac[:2])
-
-
 def _order(journal: _Journal, participants: list[str]) -> list[int]:
     # sorted() is stable, so a tie goes to the earlier name on this expense.
     return sorted(range(len(participants)), key=lambda index: journal.rupee_count(participants[index]))
@@ -44,11 +41,16 @@ def _shares(journal: _Journal, total: int, participants: list[str]) -> list[int]
     return shares
 
 
+def split_shares(total: int, count: int) -> list[int]:
+    """Shares in paise for a first expense, before anyone has a leftover count."""
+    return _shares(_Journal(), total, [str(index) for index in range(count)])
+
+
 def net_balances(expenses: list[dict]) -> dict[str, int]:
     journal = _Journal()
     for expense in expenses:
         participants = [str(person) for person in expense["participants"]]
-        total = _paise(expense["amount"])
+        total = parse_paise(expense["amount"])
         shares = _shares(journal, total, participants)
         payer = str(expense["payer"])
         journal.post(payer, total)
