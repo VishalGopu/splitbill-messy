@@ -159,3 +159,14 @@ def test_demo_runs(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Dev pays Asha ₹34.00" in out
     assert "Rhea pays Asha ₹33.00" in out
+
+
+def test_out_of_range_group_id_is_404(client):
+    assert client.get(f"/groups/{2**63}").status_code == NOT_FOUND
+
+
+def test_unbalanced_ledger_is_refused(monkeypatch):
+    monkeypatch.setattr("app.ledger._shares", lambda _journal, _total, people: [0] * len(people))
+    expenses = [{"payer": "Asha", "amount": "1.00", "participants": ["Dev"]}]
+    with pytest.raises(RuntimeError):
+        settle(expenses, ["Asha", "Dev"])

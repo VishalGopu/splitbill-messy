@@ -26,7 +26,8 @@ class _Journal:
 
 def _order(journal: _Journal, participants: list[str]) -> list[int]:
     # sorted() is stable, so a tie goes to the earlier name on this expense.
-    return sorted(range(len(participants)), key=lambda index: journal.rupee_count(participants[index]))
+    counts = [journal.rupee_count(name) for name in participants]
+    return sorted(range(len(participants)), key=counts.__getitem__)
 
 
 def _shares(journal: _Journal, total: int, participants: list[str]) -> list[int]:
