@@ -79,6 +79,7 @@ def test_missing_group_is_404(client):
 
 
 BAD_AMOUNTS = ["abc", "-5", "0", "nan", "inf", "1.234", "", None, True]
+BAD_AMOUNTS += ["0.00", "1", "1.5", "1.000", 1, 1.0, "Rs 10.50", "\u20b920.00", " 1.00", "1.00\n"]
 
 
 @pytest.mark.parametrize("amount", BAD_AMOUNTS)
@@ -118,12 +119,6 @@ def test_summary(client):
 
 def test_paise_stay_with_the_earliest_name():
     assert split_shares(10001, 3) == [3401, 3300, 3300]
-
-
-def test_amount_with_currency_prefix_is_accepted(client):
-    gid = make_group(client)
-    assert add(client, gid, payer="Asha", amount="Rs 10.5").status_code == CREATED
-    assert add(client, gid, payer="Asha", amount="₹20").status_code == CREATED
 
 
 def test_duplicate_and_non_list_participants_are_refused(client):
