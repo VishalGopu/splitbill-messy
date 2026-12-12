@@ -1,51 +1,29 @@
-from app.currency_utils import money_to_paise, paise_to_money
+from app.currency_utils import paise_to_money
+from app.ledger import net_balances
+from app.models import transfer_payload
 
 
 def balances_for(expenses, members):
-    balances = {member: 0 for member in members}
-    for expense in expenses:
-        amount = money_to_paise(expense["amount"])
-        participants = expense["participants"] or list(members)
-        whole_rupees, remainder_paise = divmod(amount, 100)
-        base_rupees, leftover_rupees = divmod(whole_rupees, len(participants))
-        base_paise, leftover_paise = divmod(remainder_paise, len(participants))
-        balances[expense["payer"]] = balances[expense["payer"]] + amount
-        for index, person in enumerate(participants):
-            share = base_rupees * 100
-            share += 100 if index < leftover_rupees else 0
-            share += base_paise
-            share += 1 if index < leftover_paise else 0
-            balances[person] = balances[person] - share
-    return balances
+    net = net_balances(expenses)
+    return {member: net.get(member, 0) for member in members}
 
 
 def settle(expenses, members):
     balances = balances_for(expenses, members)
-    debtors = [
-        (-balances[name], name)
-        for name in members
-        if balances[name] < 0
-    ]
-    creditors = [
-        (balances[name], name)
-        for name in members
-        if balances[name] > 0
-    ]
+    debtors = [[name, -balances[name]] for name in members if balances[name] < 0]
+    creditors = [[name, balances[name]] for name in members if balances[name] > 0]
     transfers = []
     i = 0
     j = 0
     while i < len(debtors) and j < len(creditors):
-        owed, debtor = debtors[i]
-        due, creditor = creditors[j]
+        debtor, owed = debtors[i]
+        creditor, due = creditors[j]
         paid = min(owed, due)
-        rendered = paise_to_money(paid)
-        transfers.append({"from": debtor, "to": creditor, "amount": rendered})
-        owed = owed - paid
-        due = due - paid
-        debtors[i] = (owed, debtor)
-        creditors[j] = (due, creditor)
-        if owed <= 0:
+        transfers.append(transfer_payload(debtor, creditor, paise_to_money(paid)))
+        debtors[i][1] -= paid
+        creditors[j][1] -= paid
+        if debtors[i][1] == 0:
             i += 1
-        if due <= 0:
+        if creditors[j][1] == 0:
             j += 1
     return transfers

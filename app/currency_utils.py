@@ -2,7 +2,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 
-MONEY_RE = re.compile(r"^[0-9]+\.[0-9]{2}$")
+MONEY_RE = re.compile(r"^[0-9]{1,15}\.[0-9]{2}$")
 
 
 def parse_money(value):
